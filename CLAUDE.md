@@ -37,6 +37,14 @@ Kevin's Open Track entry. Deadline **Jan 6, 2027, 11:59 PM UTC**. Writeup ≤ 2,
 - Combine break metrics have split-half reliability ≈ 0.4 (≈ 3 break reps per WR), which caps predictive power.
 - Treat the decel/stop-route signal as a hypothesis (one of ~12 tests), not a finding.
 
+## Drill translation (scripts/run_game_breaks.py → reports/wr_drill_translation.csv)
+
+- Play-by-play route labels have no CURL/COMEBACK (folded into HITCH); stop routes = HITCH, OUT.
+- Stop routes are thrown on the break: snap→throw is ~2.7 s median and the break lands ~0.3 s *after* `pass_forward`. Break window = snap → throw + 1.0 s (HITCH detection 22% → 70%). Outs are rounded (median turn ~67°), so break cutoff is 60°.
+- 4,401 stop-route breaks; 73 WRs with ≥ 10 breaks + Combine profile. Game decel split-half reliability ≈ 0.48; game speed retained ≈ 0.08 (not a stable trait in games).
+- Combine → game, per 1 SD, adjusted + IPW: decel +0.041 SD [−0.011, +0.100] (player r +0.08); speed retained +0.038 [−0.009, +0.084]; accel out −0.027 [−0.092, +0.062]. All null.
+- Harder in-game decel goes with *less* separation (−0.21 yd/SD), but separation is measured at `pass_forward`, usually before the break ends, so that link is not causal evidence either way.
+
 ## Next step (agreed direction)
 
 Drill translation: measure the same break metrics on in-game routes (`game_route_cuts` on snap→throw frames, by route type) and test whether Combine decel predicts in-game decel on stop routes. Larger N per player, less confounded than separation. Then decide the writeup's headline. CB side uses in-game cut metrics too (rookie CBs' opponents aren't tracked).

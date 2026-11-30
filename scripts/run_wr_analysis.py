@@ -14,19 +14,14 @@ import numpy as np
 import pandas as pd
 
 from bdb27 import data
-from bdb27.combine_features import (
-    WR_CB_DRILLS, AGILITY_DRILLS, combine_cuts, drill_adjusted_profile, player_profiles,
-)
 from bdb27.game_outcomes import wr_routes
 from bdb27.model import (
-    cluster_bootstrap, design_matrix, draft_capital, fit_separation,
-    selection_weights, shrunk_player_effects,
+    cluster_bootstrap, design_matrix, fit_separation, selection_weights, shrunk_player_effects,
 )
+from bdb27.wr_cohort import build_wr_cohort
 
 REPORTS = Path(__file__).resolve().parents[1] / "reports"
 FEATURE = "cod_adj_speed_retained"
-# Hard-stop routes every WR runs at the Combine; most detected cuts come from these.
-BREAK_DRILLS = ["CURL_ROUTE_RIGHT", "COMEBACK_ROUTE_RIGHT", "SLOT_STRIKE_ROUTE_LEFT"]
 # 3-cone/shuttle are left out on purpose: ~70% of receivers skip them, while
 # every receiver has route-drill tracking. Forty is imputed with a flag.
 CONTROLS = ["log_pick", "undrafted", "forty_filled", "forty_missing", "cushion", "pass_length", "is_man"]
@@ -37,21 +32,11 @@ MIN_ROUTES = 50
 def main(n_boot: int) -> None:
     REPORTS.mkdir(exist_ok=True)
     players = data.players()
-    wr = players[players["nfl_position"] == "WR"]
 
     print("Combine: detecting cuts ...")
-    tracking = data.combine_tracking(WR_CB_DRILLS + AGILITY_DRILLS)
-    tracking = tracking[tracking["nfl_id"].isin(wr["nfl_id"])]
-    cuts = combine_cuts(tracking)
+    cohort, cuts = build_wr_cohort(players)
     cuts.to_csv(REPORTS / "wr_combine_cuts.csv", index=False)
-    prof = player_profiles(cuts).merge(drill_adjusted_profile(cuts, BREAK_DRILLS), on="nfl_id", how="left")
-    print(f"  {len(cuts):,} cuts, {len(prof)} receivers with a profile")
-
-    combine = data.combine_results()[["nfl_id", "forty", "three_cone", "short_shuttle", "ngs_athleticism_score"]]
-    cohort = wr[["nfl_id", "display_name"]].merge(draft_capital(players), on="nfl_id")
-    cohort = cohort.merge(combine, on="nfl_id", how="left").merge(prof, on="nfl_id", how="left")
-    cohort["forty_missing"] = cohort["forty"].isna().astype(int)
-    cohort["forty_filled"] = cohort["forty"].fillna(cohort["forty"].median())
+    print(f"  {len(cuts):,} cuts, {int(cohort['cod_n_cuts'].notna().sum())} receivers with a profile")
 
     print("Games: building route table ...")
     routes = wr_routes(data.player_play(), players)

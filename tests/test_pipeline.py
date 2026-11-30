@@ -140,3 +140,61 @@ def test_selection_weights_upweight_underrepresented_players():
     late = w[in_sample & (cohort["log_pick"] > 4)].mean()
     early = w[in_sample & (cohort["log_pick"] < 2)].mean()
     assert late > early
+
+
+def _game_play(pid, play_id, x, y, pre=5, throw_after=None):
+    """Tracking for one route: `pre` stationary pre-snap frames, then the path."""
+    n = len(x)
+    xs = np.concatenate([np.full(pre, x[0]), x])
+    ys = np.concatenate([np.full(pre, y[0]), y])
+    ev = [None] * (pre + n)
+    ev[pre] = "ball_snap"
+    ev[pre + (throw_after if throw_after is not None else n - 1)] = "pass_forward"
+    return pd.DataFrame({"game_id": 2024090800, "play_id": play_id, "nfl_id": pid,
+                         "time": pd.date_range("2024-09-08", periods=pre + n, freq="100ms"),
+                         "x": xs, "y": ys, "event": ev})
+
+
+def test_route_breaks_picks_sharpest_cut_and_times_it():
+    from bdb27.game_outcomes import route_breaks
+    x, y = path_with_cut(turn_deg=150.0)
+    b = route_breaks(_game_play(7, 1, x, y))
+    assert len(b) == 1
+    r = b.iloc[0]
+    assert r.turn_deg > 120 and r.nfl_id == 7
+    assert 1.5 <= r.break_s <= 2.5  # cut is ~2.1 s after the snap
+    assert r.post_frames == len(x) - 1 - r.frame
+
+
+def test_filter_tracking_chunks_reassembles_split_plays():
+    from bdb27.game_outcomes import filter_tracking_chunks
+    x, y = path_with_cut()
+    t = pd.concat([_game_play(7, 1, x, y), _game_play(8, 1, x, y), _game_play(7, 2, x, y)])
+    t = pd.concat([t, t.iloc[:3].assign(nfl_id=np.nan)])  # football rows
+    chunks = [t.iloc[i:i + 17] for i in range(0, len(t), 17)]
+    keys = pd.DataFrame({"game_id": [2024090800], "play_id": [1], "nfl_id": [7]})
+    out = filter_tracking_chunks(chunks, keys)
+    assert len(out) == len(x) + 5 and set(out["nfl_id"]) == {7}
+
+
+def test_player_break_profile_ranks_harder_stoppers():
+    from bdb27.game_outcomes import player_break_profile, route_breaks
+    plays = []
+    for pid, apex in [(1, 1.0), (2, 4.0)]:
+        for k in range(4):
+            plays.append(_game_play(pid, 10 * pid + k, *path_with_cut(apex=apex, turn_deg=150, seed=k)))
+    b = route_breaks(pd.concat(plays)).assign(route_ran="HITCH")
+    prof = player_break_profile(b).set_index("nfl_id")
+    assert prof.loc[1, "game_adj_decel_in"] > prof.loc[2, "game_adj_decel_in"]
+    assert prof.loc[1, "game_n_breaks"] == 4
+
+
+def test_split_half_reliability_high_for_stable_trait():
+    from bdb27.game_outcomes import split_half_reliability
+    rng = np.random.default_rng(0)
+    trait = rng.normal(0, 1, 80)
+    d = pd.DataFrame({"nfl_id": np.repeat(np.arange(80), 20)})
+    d["v"] = trait[d["nfl_id"]] + rng.normal(0, 1, len(d))
+    assert split_half_reliability(d, "v") > 0.85  # true value 20/21
+    d["v"] = rng.normal(0, 1, len(d))
+    assert abs(split_half_reliability(d, "v")) < 0.3

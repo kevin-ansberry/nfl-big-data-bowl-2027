@@ -107,14 +107,15 @@ def fit_separation(
     controls: list[str],
     categorical: list[str],
     weight_col: str | None = "ipw",
+    outcome: str = "separation",
 ) -> Fit:
-    """separation ~ standardized feature + controls, clustered by player."""
-    cols = ["separation", feature] + controls + categorical + ["nfl_id"] + ([weight_col] if weight_col else [])
+    """outcome ~ standardized feature + controls, clustered by player."""
+    cols = [outcome, feature] + controls + categorical + ["nfl_id"] + ([weight_col] if weight_col else [])
     d = routes.dropna(subset=[c for c in cols if c in routes.columns]).copy()
     d[feature] = (d[feature] - d[feature].mean()) / d[feature].std(ddof=0)
     X = design_matrix(d, [feature] + controls, categorical)
     w = d[weight_col].to_numpy() if weight_col else np.ones(len(d))
-    return wls_cluster(d["separation"].to_numpy(), X, w, d["nfl_id"].to_numpy())
+    return wls_cluster(d[outcome].to_numpy(), X, w, d["nfl_id"].to_numpy())
 
 
 def cluster_bootstrap(routes: pd.DataFrame, fit_fn, term: str, n_boot: int = 500, seed: int = 0) -> np.ndarray:
