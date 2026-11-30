@@ -54,6 +54,35 @@ def player_profiles(cuts: pd.DataFrame, min_cuts: int = 3) -> pd.DataFrame:
     return prof[prof["cod_n_cuts"] >= min_cuts].reset_index(drop=True)
 
 
+def drill_adjusted_profile(
+    cuts: pd.DataFrame,
+    drill_names: list[str] | None = None,
+    metrics: tuple[str, ...] = ("speed_retained", "decel_in", "accel_out"),
+    min_cuts: int = 2,
+    first_cut_only: bool = True,
+) -> pd.DataFrame:
+    """Per-player cut quality relative to everyone who ran the same route.
+
+    Each cut's metric is z-scored within its drill_name (a comeback and a
+    curl stress the break differently), then averaged per player. With
+    first_cut_only, only the first cut of each rep is used: in route drills
+    that is the break itself, while later "cuts" are slow turns after the
+    catch. Returns cod_adj_<metric> columns and cod_adj_n_cuts.
+    """
+    c = cuts if drill_names is None else cuts[cuts["drill_name"].isin(drill_names)]
+    c = c.copy()
+    if first_cut_only:
+        c = c[c.groupby("event_id").cumcount() == 0]
+    cols = []
+    for m in metrics:
+        g = c.groupby("drill_name")[m]
+        c[f"cod_adj_{m}"] = (c[m] - g.transform("mean")) / g.transform("std")
+        cols.append(f"cod_adj_{m}")
+    prof = c.groupby("nfl_id")[cols].mean()
+    prof["cod_adj_n_cuts"] = c.groupby("nfl_id").size()
+    return prof[prof["cod_adj_n_cuts"] >= min_cuts].reset_index()
+
+
 def straight_line_profile(tracking: pd.DataFrame) -> pd.DataFrame:
     """Top speed and peak acceleration from the 40-yard dash tracking."""
     f = tracking[(tracking["entity_type"] == "PLAYER") & (tracking["drill_type"] == "FORTY_YARD_DASH")]
