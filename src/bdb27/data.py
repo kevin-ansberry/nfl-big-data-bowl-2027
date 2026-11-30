@@ -25,7 +25,7 @@ def _resolve_data_dir() -> Path:
     if (LOCAL_DIR / "players.csv").exists():
         return LOCAL_DIR
     try:
-        import kagglehub  # needs ~/.kaggle/kaggle.json and accepted rules
+        import kagglehub  # needs ~/.kaggle/access_token (or KAGGLE_API_TOKEN) and accepted rules
     except ImportError:
         return LOCAL_DIR
     return Path(kagglehub.competition_download(COMPETITION))

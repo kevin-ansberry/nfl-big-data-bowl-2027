@@ -16,7 +16,7 @@ Judged by NFL team analysts: Football 30% · Data Science 30% · Writeup 20% · 
 
 ## Data
 
-First accept the competition rules on the [Kaggle data page](https://www.kaggle.com/competitions/nfl-big-data-bowl-2027/data) and put your Kaggle API token at `~/.kaggle/kaggle.json` (Kaggle → Settings → API → Create New Token). The loaders then fetch and cache the files on first use with `kagglehub`; or copy the CSVs into `data/raw/`, or point `BDB27_DATA` at any folder holding them. The data is licensed CC BY-NC 4.0 and is **not** committed to this repo.
+First accept the competition rules on the [Kaggle data page](https://www.kaggle.com/competitions/nfl-big-data-bowl-2027/data) and save a Kaggle API token (Kaggle → Settings → API → Create New Token) to `~/.kaggle/access_token` or the `KAGGLE_API_TOKEN` environment variable — never commit it. The loaders then fetch and cache the files on first use with `kagglehub`; or copy the CSVs into `data/raw/`, or point `BDB27_DATA` at any folder holding them. The data is licensed CC BY-NC 4.0 and is **not** committed to this repo.
 
 | File | Contents |
 | --- | --- |

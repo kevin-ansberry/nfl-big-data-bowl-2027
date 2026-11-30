@@ -9,6 +9,8 @@ data/processed/*
 
 # Kaggle credentials
 kaggle.json
+access_token
+.env
 .kaggle/
 
 # Python
