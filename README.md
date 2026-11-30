@@ -34,8 +34,15 @@ Download the competition CSVs from the [Kaggle data page](https://www.kaggle.com
 data/raw/          competition CSVs (git-ignored)
 data/processed/    derived features (git-ignored)
 notebooks/         exploration and the public submission notebook
-src/bdb27/         reusable code: loading, Combine features, game outcomes, models
-reports/figures/   charts for the writeup
+src/bdb27/         reusable code
+  data.py            loaders (work on Kaggle or locally)
+  cuts.py            cut detection, shared by Combine drills and in-game routes
+  combine_features.py per-player change-of-direction profiles
+  game_outcomes.py   WR route separation, DB coverage snaps, in-game cuts
+  model.py           draft-capital controls, IPW, clustered WLS, bootstrap, shrinkage
+scripts/           end-to-end runs (run_wr_analysis.py)
+tests/             synthetic-data tests (pytest)
+reports/           output tables (git-ignored) and figures
 writeup/           writeup drafts (Markdown)
 ```
 
@@ -45,9 +52,19 @@ writeup/           writeup drafts (Markdown)
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
+pytest                                   # synthetic-data tests
+python scripts/run_wr_analysis.py        # needs the CSVs in data/raw/
 ```
 
-## Analysis approach (working)
+## Current angle: WR/CB change of direction
+
+**Question:** do receivers who keep their speed through cuts in Combine drills create more separation in NFL games, beyond what draft slot and stopwatch times already say?
+
+- **Combine metric:** cuts detected in WR/DB position drills and agility drills; per cut we measure speed retained through the break, deceleration in, acceleration out and time to recover to 90% of entry speed.
+- **Outcome:** separation from the nearest defender at the throw, per route.
+- **Corners:** rookie CBs' coverage partners usually aren't tracked, so their outcome is the same cut metrics measured on their own in-game reactions between snap and throw.
+
+## Method notes
 
 - Derive movement features from Combine tracking (acceleration, deceleration, change-of-direction, first-step burst) for a focused position group and drill.
 - Link them to play-level in-game outcomes for the same players.
