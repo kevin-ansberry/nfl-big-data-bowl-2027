@@ -10,9 +10,28 @@ from pathlib import Path
 
 import pandas as pd
 
-KAGGLE_DIR = Path("/kaggle/input/nfl-big-data-bowl-2027")
+COMPETITION = "nfl-big-data-bowl-2027"
+KAGGLE_DIR = Path("/kaggle/input") / COMPETITION
 LOCAL_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
-DATA_DIR = Path(os.environ.get("BDB27_DATA", KAGGLE_DIR if KAGGLE_DIR.exists() else LOCAL_DIR))
+
+
+def _resolve_data_dir() -> Path:
+    """Where the CSVs are, in order: $BDB27_DATA, a Kaggle notebook's input,
+    data/raw/ if it holds the files, else download/cache via kagglehub."""
+    if "BDB27_DATA" in os.environ:
+        return Path(os.environ["BDB27_DATA"])
+    if KAGGLE_DIR.exists():
+        return KAGGLE_DIR
+    if (LOCAL_DIR / "players.csv").exists():
+        return LOCAL_DIR
+    try:
+        import kagglehub  # needs ~/.kaggle/kaggle.json and accepted rules
+    except ImportError:
+        return LOCAL_DIR
+    return Path(kagglehub.competition_download(COMPETITION))
+
+
+DATA_DIR = _resolve_data_dir()
 
 TRACKING_SEASONS = (2023, 2024, 2025)
 
